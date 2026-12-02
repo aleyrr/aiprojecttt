@@ -19,19 +19,22 @@ async function verifyPassword(plain, hashOrNull) {
   return Boolean(hashOrNull) && ok;
 }
 
-// Signs a 7-day token and puts it in an httpOnly cookie. The token is never sent in JSON.
-function issueToken(res, user) {
+// Signs a token and puts it in an httpOnly cookie. The token is never sent in JSON.
+// Without "remember me": a session cookie (gone when the browser closes), token valid 12 hours.
+// With "remember me": the cookie lasts as long as browsers allow (about 400 days).
+function issueToken(res, user, remember = false) {
   const token = jwt.sign({ role: user.role, clientId: user.client_id }, SECRET, {
     subject: user.id,
-    expiresIn: '7d',
+    expiresIn: remember ? '400d' : '12h',
   });
-  res.cookie(COOKIE, token, {
+  const options = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
-  });
+  };
+  if (remember) options.maxAge = 400 * 24 * 60 * 60 * 1000;
+  res.cookie(COOKIE, token, options);
 }
 
 const clearToken = (res) => res.clearCookie(COOKIE, { path: '/' });

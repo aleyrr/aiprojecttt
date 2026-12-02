@@ -57,7 +57,7 @@ router.post('/login', wrap(async (req, res) => {
   }
 
   await clearFailures(email);
-  issueToken(res, user);
+  issueToken(res, user, b.remember === true);
   const profile = user.client_id ? await getProfile(user.client_id) : null;
   res.json({ role: user.role, profile });
 }));

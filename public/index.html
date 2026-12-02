@@ -43,11 +43,11 @@ maintain:{n:'Balanced Maintenance',d:'Everyday Egyptian meals in balanced portio
 const SL=[['B','Breakfast','08:00'],['L','Lunch','14:00'],['S','Snack','17:00'],['D','Dinner','20:00']];
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 let S={user:null,me:{},weights:[],appts:[],coaches:[],prods:[],payments:[],adm:null,chats:{u1:[{f:'them',t:'Hey! Did you try the lentil soup plan this week?',ts:Date.now()-36e5}],coach:[]},fr:{friends:['u1'],sent:[],inc:['u3']}};
-try{const x=JSON.parse(localStorage.getItem('nc2')||'null');if(x){if(x.chats)Object.assign(S.chats,x.chats);if(x.fr)S.fr=x.fr;if(x.log)S.log=x.log}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem('nc2')||'null');if(x){if(x.chats)Object.assign(S.chats,x.chats);if(x.fr)S.fr=x.fr;if(x.logs)S.logs=x.logs}}catch(e){}
 S.chats.coach=[];
 const PEOPLE=[{id:'u1',n:'Nada Mostafa',e:'👩',s:'Skips breakfast and overeats at night',c:'Maadi'},{id:'u2',n:'Hassan Tarek',e:'🧔',s:'Can’t find trusted protein brands',c:'Nasr City'},{id:'u3',n:'Farida Ali',e:'👩‍🎓',s:'Meal prep on a student budget',c:'Dokki'},{id:'u4',n:'Mostafa Ibrahim',e:'🧑',s:'Wants to lose 15kg before his wedding',c:'Zamalek'},{id:'u5',n:'Dina Samy',e:'👩‍💼',s:'Eating healthy with a busy job',c:'New Cairo'},{id:'u6',n:'Amr Gamal',e:'👨',s:'Diabetes-friendly Egyptian meals',c:'6th October'}];
 const pe=id=>PEOPLE.find(p=>p.id===id);
-const sv=()=>{try{const c={...S.chats};delete c.coach;localStorage.setItem('nc2',JSON.stringify({chats:c,fr:S.fr,log:S.log}))}catch(e){}};
+const sv=()=>{try{const c={...S.chats};delete c.coach;localStorage.setItem('nc2',JSON.stringify({chats:c,fr:S.fr,logs:S.logs}))}catch(e){}};
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',2600)};
 const co=id=>S.coaches.find(c=>c.id===id);
 const img=(e,i)=>`<div class="im" style="background:linear-gradient(135deg,hsl(${70+i*37%100} 60% 88%),hsl(${70+(i*37+30)%100} 55% 76%))">${e}</div>`;
@@ -75,7 +75,7 @@ async function loadAdmin(){const[c,r,p,m]=await Promise.all([API('GET','/admin/c
 async function hydrate(){const me=await API('GET','/auth/me');S.user=me.role;await loadCoaches();await loadProds();if(me.role==='admin')await loadAdmin();else{await loadMe();await Promise.all([loadAppts(),loadPays(),loadCoachChat()])}}
 async function refresh(){try{await loadMe();await Promise.all([loadAppts(),loadPays(),loadCoaches(),loadCoachChat()]);render(true)}catch(e){}}
 function go(p){location.hash=p}
-async function logout(){try{await API('POST','/auth/logout')}catch(e){}S.user=null;S.me={};S.weights=[];S.appts=[];S.payments=[];S.adm=null;S.chats.coach=[];S.log=null;st.mc=null;st.pay=null;sv();go('home');render()}
+async function logout(){try{await API('POST','/auth/logout')}catch(e){}S.user=null;S.me={};S.weights=[];S.appts=[];S.payments=[];S.adm=null;S.chats.coach=[];st.mc=null;st.pay=null;sv();go('home');render()}
 async function afterAuth(role){await hydrate();sv();go(role==='admin'?'admin':'dash');render();setTimeout(()=>{const d=S.appts.filter(a=>a.rem&&dd(a.d)>=0&&dd(a.d)<=1);if(role!=='admin'&&d.length)toast('🔔 Reminder: appointment '+(dd(d[0].d)?'tomorrow':'today')+' at '+d[0].t)},400)}
 async function doLogin(){const g=i=>document.getElementById(i).value;try{const r=await API('POST','/auth/login',{email:g('em').trim(),password:g('pw')});await afterAuth(r.role)}catch(e){toast(e.message)}}
 async function doReg(){const g=i=>document.getElementById(i).value,w=+g('rw'),a=+g('ra'),h=+g('rh');if(g('rn').trim().length<2)return toast('Enter your name');if(g('rp').length<8)return toast('Password must be at least 8 characters');if(!(a>=10&&a<=120))return toast('Enter a valid age');if(!(h>=50&&h<=250))return toast('Enter a valid height in cm');if(!(w>=30&&w<=300))return toast('Enter a valid weight in kg');try{await API('POST','/auth/register',{name:g('rn').trim(),email:g('re').trim(),password:g('rp')});await API('PUT','/calculator',{age:a,sex:g('rs'),heightCm:h,activityFactor:1.375,goal:g('rg'),goalWeightKg:+g('rgw')||w});await API('POST','/weights',{weightKg:w});st.reg=0;await afterAuth('client')}catch(e){toast(e.message)}}
@@ -100,7 +100,7 @@ return`<h1>Weekly Meal Plans</h1><div class="tabs">${Object.keys(PL).map(k=>`<bu
 const ALG={eggs:['egg'],yogurt:['dairy','milk','lactose','yogurt'],milk:['dairy','milk','lactose'],cheese:['dairy','milk','lactose','cheese'],almonds:['nut','almond'],fish:['fish','seafood'],tuna:['fish','seafood','tuna'],oats:['gluten','oat'],baladi:['gluten','wheat'],fino:['gluten','wheat'],pasta:['gluten','wheat'],koshari:['gluten','wheat'],hummus:['sesame','tahini','chickpea'],falafel:['sesame','chickpea'],foulsand:['gluten','wheat'],shawarma:['gluten','wheat'],burger:['gluten','wheat'],pizza:['gluten','wheat','dairy','cheese'],hawawshi:['gluten','wheat'],fattah:['gluten','wheat'],kunafa:['gluten','wheat','nut','dairy'],basbousa:['gluten','wheat','nut'],icecream:['dairy','milk','lactose'],chocolate:['milk','dairy','nut']};
 const MCS={B:.25,L:.35,S:.1,D:.3};
 const mcs=()=>st.mc||(st.mc={slot:'L',items:[],sel:''});
-function logToday(){if(!S.log||S.log.d!==ds(0)||S.log.u!==S.me.email)S.log={d:ds(0),u:S.me.email,meals:[]};return S.log}
+function logToday(){const L=S.logs||(S.logs={});let l=L[S.me.email];if(!l||l.d!==ds(0))l=L[S.me.email]={d:ds(0),meals:[]};return l}
 function mcAdd(){const m=mcs(),k=document.getElementById('mf').value,q=Math.max(.25,Math.min(10,+document.getElementById('mq').value||1));if(!k)return toast('Pick a food first');const f=F[k],ex=m.items.find(x=>x.key==k);if(ex)ex.q=Math.min(10,ex.q+q);else m.items.push({key:k,n:f[0],e:f[1],q,k:f[2],p:f[3],c:f[4],f:f[5],tag:f[6]||''});render(true)}
 function mcCustom(){const g=i=>document.getElementById(i).value,n=g('cn2').trim(),k=+g('ck'),p=+g('cp')||0,c=+g('cc2')||0,f=+g('cf')||0;if(n.length<2)return toast('Give the food a name');if(!(k>=0&&k<=3000))return toast('Enter calories between 0 and 3000');mcs().items.push({key:'x'+Date.now(),n,e:'🍽️',q:1,k,p,c,f,tag:''});render(true)}
 function mcQ(i,v){const q=+v;if(q>=.25&&q<=10)mcs().items[i].q=q;render(true)}

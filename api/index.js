@@ -24,6 +24,7 @@ app.use('/api', require('../src/routes/coaches'));
 app.use('/api', require('../src/routes/appointments'));
 app.use('/api', require('../src/routes/community'));
 app.use('/api/messages', require('../src/routes/messages'));
+app.use('/api', require('../src/routes/track'));
 app.use('/api/admin', require('../src/routes/admin'));
 app.use('/api/webhooks', require('../src/routes/webhooks'));
 

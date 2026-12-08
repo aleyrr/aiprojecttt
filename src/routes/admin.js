@@ -24,6 +24,26 @@ router.get('/clients', wrap(async (req, res) => {
   res.json(rows);
 }));
 
+router.get('/analytics', wrap(async (req, res) => {
+  const days = (await q(
+    `select to_char(d, 'Dy DD Mon') as day,
+            count(e.id) filter (where e.name = 'page_view')::int as views
+     from generate_series((now() at time zone 'Africa/Cairo')::date - 6, (now() at time zone 'Africa/Cairo')::date, '1 day') d
+     left join events e on (e.created_at at time zone 'Africa/Cairo')::date = d::date
+     group by d order by d`
+  )).rows;
+  const events = (await q(
+    `select name, count(*)::int as total from events
+     where created_at > now() - interval '7 days' group by name order by total desc`
+  )).rows;
+  const pages = (await q(
+    `select path, count(*)::int as views from events
+     where name = 'page_view' and created_at > now() - interval '7 days' and path is not null
+     group by path order by views desc limit 6`
+  )).rows;
+  res.json({ days, events, pages });
+}));
+
 router.get('/revenue', wrap(async (req, res) => {
   const { rows } = await q(
     `select co.id as "coachId", co.name,
